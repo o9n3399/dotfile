@@ -43,7 +43,7 @@ The prompt gives `Run stages`, and usually `Repos: <absolute paths>`, `Base: <br
 
 ### Step 0: Memory
 
-Read only `<repo-name>.md` in your memory for each repo in the prompt — nothing else. It is a reference sheet of at most 15 lines:
+Read only `<repo-name>.md` in your memory for each repo in the prompt — nothing else. If it does not exist, skip to Step 1 without trying other names; Step 3 creates it. It is a reference sheet of at most 15 lines:
 
 ```
 Run: <how commands run, e.g. docker exec -u 1000:1000 -w /app bchh-x>

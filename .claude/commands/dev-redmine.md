@@ -37,7 +37,7 @@ Flags follow skill `dev-pipeline-stops`; never stop or ask outside its stop poin
 
 ## Cost Rules
 
-Same as `/dev-fix`: reuse the issue's first coder via SendMessage, at most two "Continue <plan-path>" nudges, full suite only on the first run and the Final Gate, scoped re-runs after fixes.
+Same as `/dev-fix`: one coder per phase for a phased plan, otherwise reuse the issue's first coder via SendMessage, at most two "Continue <plan-path>" nudges, full suite only on the first run and the Final Gate, scoped re-runs after fixes.
 
 ## Per-issue workflow
 

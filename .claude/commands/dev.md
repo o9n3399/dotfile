@@ -36,6 +36,7 @@ Strip every flag from the task text; `<task>` below means the text without flags
 
 - **`--lite`** (small, low-risk changes): strip it from the task text and pass `model: sonnet` on every planner and reviewer Agent call.
 - **Reuse the coder**: keep the agent ID of the first coder call. Send every later fix to it with SendMessage instead of spawning a new coder — it already holds the plan and the files it changed. Spawn a new coder only if SendMessage fails.
+- **Phased plan** (Steps grouped under `### Phase N`): one coder per phase — Agent(coder, "Implement only Phase N of <plan-path>; stop after its Verify lines."), the next phase only after it reports done. Fixes go to the coder of the phase that owns the file. One coder carrying a whole multi-service plan ran ~4000 messages with 26 compactions.
 - **Unfinished coder**: if the coder reports remaining steps or stops at its turn limit, SendMessage it "Continue <plan-path> from the first unchecked step." before reviewing — at most twice, then list the remaining steps by number and AskUserQuestion: `Continue coder`, `Leave for later`; record the choice in the summary.
 - **Full suite at most twice**: only the first test run and the Final Gate run the full suite. Every re-run after a fix uses `Run stages: lint, typecheck, scoped tests. Repos: <absolute repo paths>. Base: <base branch>. Changed files: <files changed by the fix> <failing test files>.`
 

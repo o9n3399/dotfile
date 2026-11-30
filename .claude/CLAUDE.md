@@ -10,7 +10,7 @@
 
 - No comments unless the WHY is non-obvious — never comment what the code already says
 - One service/class per file — never combine multiple services into one file
-- Folder names must be singular, never plural (e.g. `constant/`, `component/`, `entity/`, `repository/`)
+- Folder names must be singular, never plural (e.g. `constant/`, `component/`, `entity/`, `repository/`) — in an existing repo, follow the name its other services already use (bchh uses `components/`)
 - Write Nerd Font icons in Lua as `\u{xxxx}` escapes, never as raw glyphs
 
 ## Working Rules

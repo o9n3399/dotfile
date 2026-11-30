@@ -17,7 +17,7 @@ Find the right verification commands for the current project and run them in a f
    - Lint line saying the script has `--fix` → never run the lint script; run the linter check-only on the changed files.
 2. **Run the stages** the prompt names (e.g. `Run stages: typecheck, full test suite`), else all, in this order:
    1. lint
-   2. typecheck
+   2. typecheck — `tsc --noEmit --incremental false`; plain `--noEmit` with `incremental` in tsconfig still writes `dist/tsconfig.tsbuildinfo` (TS5033 EACCES in a container)
    3. tests scoped to changed files (prompt's `Changed files`, else `git diff --name-only <base>`)
    4. full test suite
    Run every requested stage even when an earlier one fails; skip test stages only when typecheck has `NEW` errors (say so under `Not run`).

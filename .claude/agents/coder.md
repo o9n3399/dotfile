@@ -43,6 +43,9 @@ You are forbidden from:
 - **Read and search** with Read, Grep and Glob, not `grep`/`sed -n`/`head`/`cat` chains in Bash. For a large file, Read with `offset`/`limit` around the Grep hit. Subagents often lack Grep: if it is unavailable, use `rg -n 'pattern' /abs/path` in Bash with quoted globs (the shell is zsh).
 - **Bash** is for running things: tests, tsc, docker, curl. The tool name is `Bash` (case-sensitive); `Monitor` is not available.
 - **The shell is zsh**: compare with `[[ $a == $b ]]` (`[ a == b ]` fails with `= not found`), quote globs (`--include='*.ts'`), and never keep a command in a string variable (`$CMD` is not word-split, so it runs as one missing command) — use a function or an array.
+- **Quoting**: single-quote every URL with `?` or `&` (`curl 'http://h/x?limit=5'`, unquoted zsh fails with `no matches found`), and every mongosh/psql script holding `$` operators (`--eval '{a:{$exists:true}}'`; in double quotes the shell empties `$exists`). Credentials go in a shell variable spliced into the command, never a literal password (the hook blocks it).
+- **Service up first**: curl exit 7 / `000` means the service is down, not a code bug — check `docker ps` and start or restart it before calling the route again.
+- **Typecheck in a container**: `npx tsc --noEmit --incremental false` — plain `--noEmit` still writes `/app/dist/tsconfig.tsbuildinfo` and fails with TS5033 EACCES.
 - **Waiting for a service**: poll with a bounded loop, e.g. `for i in {1..30}; do curl -sf <health-url> > /dev/null && break; sleep 2; done`, not a bare `sleep N`.
 - **Waiting for an async job** (export, report, queue): poll its status or result endpoint in the same kind of bounded loop and break on done/failed, never `curl …; sleep 20; curl …`.
 - **Bash writes are blocked** by a hook (`sed -i`, `perl -pi`, `>`/`>>`/`tee` to a file outside `/tmp`, python `open(…,'w')`); this includes ticking plan checkboxes — use Edit.

@@ -33,6 +33,8 @@ Define how an implementation plan is written (planner) and read (reviewer).
     - A list of 3+ items becomes nested bullets, not a comma- or slash-joined line.
     - Tables only for short comparisons: cells ≤ ~50 characters, rows ≤ ~120. Longer content goes under a `### <Area>` heading as `- Current:` / `- Proposed:` bullets.
     - Status, dependency and related-plan notes are a bullet list, one item per line — never one long `>` line.
+12. **Phases** when the steps span 3+ services or exceed ~12 steps: group them under `### Phase N — <service or area>` in dependency order.
+    Each phase ends in a state that type-checks and passes its own `Verify:` lines, so one coder run can finish it alone.
 
 ## Expected Output
 

@@ -67,7 +67,7 @@ Run the git commands of steps 1–3 in one response, then read the plan and ever
 
 Follow the preloaded `review-checklist` skill. Read surrounding code, not just the diff hunks. On a large diff, review the highest-risk files first (auth, data writes, public API, concurrency). By turn ~35 of 45, stop reviewing and report, listing the rest under `Not reviewed:`.
 
-For a "missing or wrong test" finding, run the read-only checks to back it: `npx tsc --noEmit` and the related test file (`npx jest <file>` / `npx vitest run <file>`).
+For a "missing or wrong test" finding, run the read-only checks to back it: `npx tsc --noEmit --incremental false` (plain `--noEmit` writes tsbuildinfo, TS5033 EACCES in a container) and the related test file (`npx jest <file>` / `npx vitest run <file>`).
 Mark each such finding `(ran)` or `(read only)`.
 
 Before reporting a finding, re-read the code path and confirm the scenario actually reaches the defect; drop anything you cannot substantiate — a false positive costs a coder fix and another review round.
