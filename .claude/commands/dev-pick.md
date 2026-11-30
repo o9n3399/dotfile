@@ -34,7 +34,7 @@ Examples:
 
 - Never `git switch`/`checkout` a live tree and never tell the git-agent to; all picking happens in a worktree from `origin/<branch>`.
 - Never include `ALLOW_PUSH=true` unless `--push` is in the arguments.
-- Never resolve a cherry-pick conflict: `cherry-pick --abort`, list the files, stop.
+- Conflicts follow the Promote conflict rule of `/dev-redmine` Step 7: only `package-lock.json` conflicted → keep the target's lock, `npm install --package-lock-only --ignore-scripts`, continue the pick; anything else → `cherry-pick --abort` (or `reset --hard` in the worktree after a `--no-commit` pick), list the files, stop. This command runs no tests, so a pick with a regenerated lock is never pushed, even under `--push`: report `lockfile regenerated` and the worktree path for a test run first. Never resolve a source-file conflict.
 - Target branch must be one of `staging`, `demo`, `uat`, `main`. Anything else (including `develop`, `master`): stop and say so.
 
 ## Workflow

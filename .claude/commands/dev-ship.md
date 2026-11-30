@@ -44,6 +44,6 @@ If Step 2 reported `Pulled: <n> new commits` with n > 0, say so in the question 
 ### Step 4: Ship
 
 - `Push <base>` → git-agent: `ALLOW_PUSH=true` Sync only through your Step 2 (stash → pull → stash pop); never --autostash, merge or reset. Run `git fetch -q origin` and `git log origin/<base>..<base> --oneline`; if any commit is not this task's, return the list instead of pushing. Otherwise plain push `<base>`; never create a branch.
-- `Push + promote staging` → the push above, then the promotion of `/dev-redmine` Step 7 (Skill git-branch-promotion: cherry-pick onto a temporary worktree of `origin/staging`, conflict → abort and report, test-runner on the worktree, push staging only on `PASS`). A conflict means staging and develop diverged — show the files and stop; never resolve it by branching.
+- `Push + promote staging` → the push above, then the promotion of `/dev-redmine` Step 7 (Skill git-branch-promotion: cherry-pick onto a temporary worktree of `origin/staging`, conflicts per the Promote conflict rule of `/dev-redmine` Step 7 (a lockfile-only conflict is regenerated, anything else aborts), test-runner on the worktree, push staging only on `PASS`, then remove and prune the worktree in that same push agent). A conflict the rule cannot resolve means staging and develop diverged — show the files and stop; never resolve it by branching.
 
 Report the commits per repo and branch, and the staging sha if promoted.
