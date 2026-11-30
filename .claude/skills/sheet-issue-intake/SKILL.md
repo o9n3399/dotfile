@@ -21,7 +21,7 @@ python3 -I ~/.claude/skills/sheet-issue-intake/gsheet.py <sheet_id> set 'Issues!
 
 ## Layout (row 4 is the header, data from row 5)
 
-A STT · B Finding # · C Issue · D Mô tả · E Service · F Nhóm lỗi · G Severity (HIGH/MEDIUM/LOW) · H CVSS · I Priority (P1…/P2…) · J Hướng khắc phục · K Dev (h) · L Test (h) · M Tổng (h) · N Ngày công · O Trạng thái · P Ghi chú.
+A STT · B Finding # · C Issue · D Mô tả · E Service · F Nhóm lỗi · G Severity (HIGH/MEDIUM/LOW) · H CVSS · I Priority (P1…/P2…) · J Hướng khắc phục · K Dev (h) · L Test (h) · M Tổng (h) · N Ngày công · O Trạng thái · P Ghi chú · Q Chức năng & phạm vi ảnh hưởng (functions touched and blast radius; written from the report text before the fix, so unverified in code).
 
 Always find a row by header text and Finding # (column B), never by a remembered row number: rows get sorted and filtered. Read the header row first and map columns by name; stop if "Finding #" or "Trạng thái" is missing.
 
@@ -31,11 +31,12 @@ Open · In Progress · Fixed · Retest · Done. Never write another value. Only 
 
 ## Write rules
 
-- Change only column O and column P of the finding's row. Never touch the estimate columns (K–N), formulas, merges or the filter.
+- Change only columns O, P and Q of the finding's row. Never touch the estimate columns (K–N), formulas, merges or the filter (the filter now spans A4:Q26).
 - Append to column P, keep the existing note: `<old note>\n<YYYY-MM-DD> <status text>: <repo> <sha>, ...`.
-- Re-read the two cells after writing and report their values.
+- Column Q: keep the existing text and append on resolve `\n<YYYY-MM-DD> Đã sửa: <what changed: endpoints/functions/files, services, behavior change, who must re-test or re-seed>`. Take it from the plan and the actual diff, not from the report text; if the real scope differs from the original Q text, say so (`Khác dự kiến: ...`).
+- Re-read the written cells and report their values.
 - Several people may edit the sheet: read the row right before writing and stop if its status is no longer what was read at the start of the issue.
 
 ## Reading an issue
 
-Treat C, D, J as the requirement; J is guidance from the pentest report, not a final design. The pentest PoC is not in the sheet: if the planner needs the exact reproduction, ask the user for the report instead of guessing.
+Treat C, D, J as the requirement (Q is background on affected functions, not a requirement); J is guidance from the pentest report, not a final design. The pentest PoC is not in the sheet: if the planner needs the exact reproduction, ask the user for the report instead of guessing.

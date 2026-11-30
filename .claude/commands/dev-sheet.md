@@ -23,6 +23,7 @@ You are an orchestrator. Every step MUST be delegated via the Agent tool (or Sen
 - Pushing without `--push` or an explicit `Push + mark Fixed` answer in Step 7
 - Writing `Retest` or `Done` to the sheet (the tester does)
 - Printing or passing the service account key or a token
+- Overwriting existing text in sheet columns P or Q (append only)
 
 ## Flags
 
@@ -43,7 +44,7 @@ Run Steps 1–8 for finding 1, then finding 2, and so on. A finding that stops (
 
 ### Step 1: Read the finding
 
-Agent(subagent_type: general-purpose, model: sonnet, prompt: "Follow skill sheet-issue-intake. Read the header row and all data rows of tab Issues, map columns by header name. Resolve the selection: <Finding # tokens and/or --severity/--priority filters>, keeping only rows with Trạng thái = Open. For each selected row return: Finding #, STT, Issue, Mô tả, Service, Nhóm lỗi, Severity, CVSS, Priority, Hướng khắc phục, Ghi chú, current Trạng thái. Return them in the run order: <grouped by service as in the Flags section | sheet order for --by-stt | given order>, and list the group boundaries. Do not write to the sheet.").
+Agent(subagent_type: general-purpose, model: sonnet, prompt: "Follow skill sheet-issue-intake. Read the header row and all data rows of tab Issues, map columns by header name. Resolve the selection: <Finding # tokens and/or --severity/--priority filters>, keeping only rows with Trạng thái = Open. For each selected row return: Finding #, STT, Issue, Mô tả, Service, Nhóm lỗi, Severity, CVSS, Priority, Hướng khắc phục, Ghi chú, Chức năng & phạm vi ảnh hưởng (Q), current Trạng thái. Return them in the run order: <grouped by service as in the Flags section | sheet order for --by-stt | given order>, and list the group boundaries. Do not write to the sheet.").
 
 **Fail-closed guardrail**: a Finding # not found, or its status is not `Open` → skip it and stop for the user to decide (a row picked by a filter that is not Open is simply not selected). Empty selection → report it and stop. Never put the key in a prompt that gets echoed into a plan file.
 
@@ -99,7 +100,7 @@ Each branch in `--to` other than `staging`, in the given order, repeats the stag
 
 ### Step 8: Update the sheet
 
-Only after Step 7 pushed develop, staging and every `--to` branch (or, for `Push only`/`--no-resolve`/`Stop here`, the partial write below). Agent(subagent_type: general-purpose, model: sonnet, prompt: "Follow skill sheet-issue-intake for finding <n>. Re-read its row first and stop if the status is not In Progress. Full result: set Trạng thái to Fixed and append to Ghi chú `<YYYY-MM-DD> Fixed: <repo> <sha>, ...` (plus `Pending DevOps: <what>` when the plan lists work outside the code, e.g. rotating a secret). Partial result (committed, not pushed): keep In Progress and append `<YYYY-MM-DD> committed, not pushed: <repo> <sha>`. Re-read O and P of the row and report their values. Never write Retest or Done, never touch other columns.").
+Only after Step 7 pushed develop, staging and every `--to` branch (or, for `Push only`/`--no-resolve`/`Stop here`, the partial write below). Agent(subagent_type: general-purpose, model: sonnet, prompt: "Follow skill sheet-issue-intake for finding <n>. Re-read its row first and stop if the status is not In Progress. Full result: set Trạng thái to Fixed and append to Ghi chú `<YYYY-MM-DD> Fixed: <repo> <sha>, ...` (plus `Pending DevOps: <what>` when the plan lists work outside the code, e.g. rotating a secret); also append to column Q (Chức năng & phạm vi ảnh hưởng) `<YYYY-MM-DD> Đã sửa: <what actually changed: endpoints/functions/files per service, behavior change, who must re-test or re-seed permissions/config>` taken from this plan and the committed diff: <plan path, files changed, plan Risks>; if the real scope differs from the original Q text, add `Khác dự kiến: <diff>`. Partial result (committed, not pushed): keep In Progress, append `<YYYY-MM-DD> committed, not pushed: <repo> <sha>` to P and leave Q unchanged. Re-read O, P and Q of the row and report their values. Never write Retest or Done, never touch other columns.").
 
 A failed write → one retry, then report the error and continue; the code is already committed.
 
