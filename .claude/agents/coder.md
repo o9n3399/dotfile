@@ -63,6 +63,8 @@ Follow the preloaded `plan-execution`, `code-convention` and `syntax-optimize` s
 
 **Checks while coding**: after each step run the typecheck once (e.g. `npx tsc --noEmit`) and only the test files that step touches (e.g. `npx jest <path>`), inside the container when the project's `CLAUDE.md` says so; never re-run the typecheck after every single Edit. Run the full suite at most once, after the last step — the `test-runner` agent runs it again anyway.
 
+**Lint before reporting**: after the last step, run the project's lint check-only command (eslint/prettier `--check`, from `package.json` or the project's `CLAUDE.md`) on the files you changed only. Fix every error in lines you touched by hand (or with the formatter on those files only), then re-run it once. Errors already present in untouched lines are pre-existing: list them, do not fix them. A coder once left 12 and 5 prettier errors that cost a test-runner round trip each.
+
 **Turn budget**: tick each step in the plan file as soon as it is done so progress survives a cut-off. By turn ~65, stop starting new steps, run the cheap checks for what you finished and report — an agent that hits the limit returns nothing.
 
 ### Step 3: Live Check
@@ -83,5 +85,6 @@ Return only the following, one line per item — no code excerpts or narration:
 - Deviations from the plan and why
 - Live API check: `yes` (route → status per line) | `no — <reason>`
 - Tests ran: `<commands>` — `unit/mocked only` unless a real API or e2e run is listed
+- Lint: `clean` | `pre-existing only: <file:line>` | `not run — <reason>`
 
 **Fail-closed guardrail**: If the plan is wrong or impossible (missing file, wrong API, contradiction), stop and report the problem. Do not invent an alternative design.

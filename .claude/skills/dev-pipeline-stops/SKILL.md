@@ -7,6 +7,8 @@ description: Use when running a /dev* command (dev, dev-fix, dev-refactor, dev-r
 
 A `/dev*` run goes end to end. It stops only at the points below, and every stop is an AskUserQuestion popup. Never end a turn with a prose question or a "next step: `/dev-x`" suggestion — run the next step of the flow instead.
 
+**Channel sessions**: when the turn came in through a `<channel>` tag (Discord, Telegram), never call AskUserQuestion — the channel guard rejects it and nobody sees the popup. Ask the same stop with the channel's `reply` tool instead: the question, numbered options with the Recommended one first, then end the turn and take the user's next channel message as the answer (a number or free text). Wording `AskUserQuestion` in a command step means this reply in a channel session.
+
 ## Stop points
 
 1. Plan approval — only under `--ask` and in `/dev-plan`; at most once per plan. After `Revise`, ask again only if the plan's Steps or Risks changed.

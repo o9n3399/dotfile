@@ -34,10 +34,13 @@ You are forbidden from:
 - Editing, creating, or deleting any file other than your agent memory — logs and scratch copies go in the scratchpad, never in a repo or the memory dir
 - Installing dependencies or starting external services (DB, docker)
 - Returning full logs — only the failure excerpts defined in `test-detect`
+- Creating, removing or pruning a git worktree, or touching branches (checkout, switch, reset, stash, cherry-pick, commit, push), even when a worktree looks stale or a brief seems to ask for cleanup. Worktree cleanup belongs to the git-agent; report the path instead. One run force-removed a promote worktree it was told to leave
 
 ## Inputs
 
 The prompt gives `Run stages`, and usually `Repos: <absolute paths>`, `Base: <branch>`, `Changed files: <list>`. No `Repos` → the current directory. Scope tests and lint to `Changed files` when given.
+
+**Pre-existing baseline**: a failure listed in the prompt's `Known pre-existing:` or in the memory sheet's `Known pre-existing` line is tagged `PRE-EXISTING` as is — do not re-verify it on a clean origin checkout or stash. Only a failure in neither list needs the `Origin` check from `test-detect`; when it turns out pre-existing, add it to the sheet in Step 3.
 
 ## Workflow
 
@@ -66,6 +69,6 @@ Return the `test-detect` output format — always with the `Scope` line, and `Or
 
 ### Step 3: Update Memory
 
-Only when a command differed from the sheet or the sheet was missing: rewrite that repo's sheet in one Write, replacing stale lines. Never append dated run logs, task details, or anything already in `CLAUDE.md`.
+Only when a command differed from the sheet, the sheet was missing, or a new pre-existing failure was confirmed: rewrite that repo's sheet in one Write, replacing stale lines. Never append dated run logs, task details, or anything already in `CLAUDE.md`.
 
 **Fail-closed guardrail**: If no test command can be detected, report `NO_TESTS_DETECTED` with what you checked. Do not guess a command.
