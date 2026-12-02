@@ -1,6 +1,6 @@
 ---
 description: "Bug fix: red test → root-cause fix → review → commit · --ask: ask approval/ship · --push: push + staging · --to demo,uat: also pick to these branches · --lite: sonnet · --no-auto: ask open questions"
-argument-hint: "[bug description] [--ask] [--push] [--to <branch,...>] [--lite] [--no-auto]"
+argument-hint: "[bug description] [--ask] [--push] [--to <branch,...>] [--base <branch>] [--lite] [--no-auto]"
 allowed-tools:
   - Agent
   - SendMessage
@@ -25,6 +25,7 @@ Flags follow skill `dev-pipeline-stops`: by default (`--yes`) skip the Step 2 ap
 
 ## Cost Rules
 
+- **`--base <branch>`**: as in `/dev`.
 - **`--to <branch,...>`**: as in `/dev` Step 7 (`staging|demo|uat`, service and web repos, needs `--push` or a push answer, never inferred).
 - **`--lite`** (small, low-risk changes): strip it from the task text and pass `model: sonnet` on every planner and reviewer Agent call.
 - **Reuse the coder**: keep the agent ID of the first coder call. Send every later fix to it with SendMessage (still prefixed `Mode: bug-fix.`) instead of spawning a new coder — it already holds the plan and the files it changed. Spawn a new coder only if SendMessage fails.
@@ -49,7 +50,7 @@ Read the plan, show Summary / Symptom / Root Cause / Steps. Unless `--ask`, go s
 
 ### Branch Check
 
-Before any code change, run the Branch Check of `/dev` (git-agent report only: current branch, base per `commit-convention`, dirty files per repo). The reported `base` is `<base branch>` for every later step. A repo off its base → never switch it; AskUserQuestion: `I switched it, re-check`, `Continue on <current>`, `Cancel`.
+Before any code change, run the Branch Check of `/dev`: a repo off its base is stashed if dirty, checked out to `<base branch>` and its dev container restarted. Only a failed stash or checkout stops, with AskUserQuestion: `I switched it, re-check`, `Continue on <current>`, `Cancel`.
 
 ### Step 3: Red → Fix → Green
 

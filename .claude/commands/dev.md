@@ -1,6 +1,6 @@
 ---
 description: "Plan → code → review → test → UI → commit · --ask: ask approval/ship · --push: push + staging · --to demo,uat: also pick to these branches · --lite: sonnet · --no-auto: ask open questions"
-argument-hint: "[task description | .dev-plan/<slug>.md] [--lite] [--ask] [--push] [--to <branch,...>] [--no-auto]"
+argument-hint: "[task description | .dev-plan/<slug>.md] [--lite] [--ask] [--push] [--to <branch,...>] [--base <branch>] [--no-auto]"
 allowed-tools:
   - Agent
   - SendMessage
@@ -19,7 +19,7 @@ You are an orchestrator. Every step MUST be delegated via the Agent tool to its 
 - Reading source code, editing files, or running tests/git yourself
 - Stopping or asking outside the stop points of skill `dev-pipeline-stops`, or ending a turn with a prose question — every question is an AskUserQuestion popup
 - Pushing without `--push` or an explicit Ship answer (Step 7)
-- Creating, switching or checking out any branch — work stays on each repo's base branch (`develop` for service repos, `staging` for web, per `commit-convention`); a `feat/`/`fix/` branch only when the user's own message asks for one
+- Creating, switching or checking out any branch — work stays on each repo's base branch (`develop` for service repos, `staging` for web, per `commit-convention`); a `feat/`/`fix/` branch only when the user's own message asks for one. The only switch allowed is the Branch Check's own checkout back to `<base branch>`
 
 ## Flags
 
@@ -28,6 +28,7 @@ Strip every flag from the task text; `<task>` below means the text without flags
 - **Default (`--yes`)**: skip the Step 2 approval (still show the plan summary) and answer Step 7 with `Commit only`. Passing `--yes` changes nothing.
 - **`--ask`**: ask the Step 2 approval and the Step 7 Ship question.
 - **`--push`**: answer Step 7 with `Commit + push + promote staging` (web: `Commit + push <base>`). Only from the user's own message.
+- **`--base <branch>`**: the branch every repo in the run works and commits on, instead of the per-repo default. The Branch Check checks it out. Only from the user's own message.
 - **`--to <branch,...>`**: also promote to these branches after staging (`staging|demo|uat`, comma separated, service and web repos). Needs `--push` or a push answer; ignored otherwise. Only from the user's own message, never inferred or defaulted.
 - **Given plan**: if `<task>` names an existing plan file (a `.dev-plan/*.md` path, or `--plan <path>`), that is `<plan-path>` — skip Step 1 (see Step 0). Any other text in `<task>` is extra context for the coder.
 - **`--no-auto`**: asks the planner's Open Questions instead of auto-picking the recommended answer; passing `--auto` changes nothing.
@@ -64,10 +65,11 @@ Read the plan file, show Summary / Proposed Change / Steps / Risks (plus the pat
 
 ### Branch Check
 
-Before any code change, Agent(subagent_type: git-agent, model: haiku, prompt: "Report only — do not commit, stage, switch or checkout. For each repo: <absolute repo paths from the plan>, run `git -C <repo> branch --show-current` and `git -C <repo> status --short`, and report `<repo>: current=<branch> base=<develop for service repos, staging for web, per commit-convention> dirty=<files or none>`."). The reported `base` of each repo is `<base branch>` for every later step.
-- Every repo on its base → Step 3
-- A repo off its base (e.g. service on `staging`, or on a `feat/*` branch) → never switch it yourself or via an agent (the dev container mounts the live tree). AskUserQuestion: `I switched it, re-check`, `Continue on <current>` (record it in the summary), `Cancel`
-- Dirty files outside the plan → show them; the coder and git-agent must leave them out
+Before any code change, Agent(subagent_type: git-agent, model: haiku, prompt: "Do not commit, stage or create a branch; never reset or `--force`. For each repo: <absolute repo paths from the plan>, run `git -C <repo> branch --show-current` and `git -C <repo> status --short`. Base: <`--base` value, else `develop` for service repos, `staging` for web, per commit-convention>. Current = base → report only. Otherwise, as separate Bash calls: dirty → `git -C <repo> stash push -u -m \"branch-check <current>\"`; then `git -C <repo> checkout <base>`, then your Step 2 sync. Report `<repo>: was=<branch> now=<branch> stash=<stash ref or none> dirty=<files or none>`."). The reported `now` of each repo is `<base branch>` for every later step.
+- Every repo already on its base → Step 3
+- A repo switched → Agent(subagent_type: general-purpose, model: haiku, prompt: "For each repo: <switched repo paths>, find its dev container (name per the project CLAUDE.md, e.g. `bchh-<service>`); only if it is running, `docker restart <name>`, then read `docker logs --tail 40 <name>` until the app reports it started or 90 s pass. Report per container: restarted and up / not running / failed with the last error lines.") → Step 3. A failed restart is reported, not a stop. List every stash ref in the summary; never pop it.
+- Stash or checkout failed (a checkout conflict, no local or remote `<base>`) → stop point. AskUserQuestion: `I switched it, re-check`, `Continue on <current>` (record it in the summary), `Cancel`
+- Dirty files outside the plan on a repo already on its base → show them; the coder and git-agent must leave them out
 
 ### Step 3: Implement
 
@@ -114,7 +116,7 @@ Only when the plan changes behavior, a rule, an endpoint, config, the data model
 ### Step 7: Ship
 
 Under `--push`, use `Commit + push + promote staging` (web: `Commit + push <base>`) without asking. Under `--ask`, AskUserQuestion: `Commit only`, `Commit + push <base>`, `Commit + push + promote staging` (service repos only), `Stop (leave uncommitted)`. Otherwise use `Commit only` without asking.
-Then, per repo, Agent(subagent_type: git-agent) — every prompt starts with "Commit on the current branch `<base branch>`; never create, switch or checkout a branch. Sync only through your Step 2 (stash → pull → stash pop); never --autostash, merge or reset. Stage only: <files changed in this task>.":
+Then one Agent(subagent_type: git-agent) for every repo of the task, never one agent per repo: it loops over the repos, and a repo that hits a stop condition stays as it is while the others go on. Every prompt starts with "Commit on the current branch `<base branch>`; never create, switch or checkout a branch. Sync only through your Step 2 (stash → pull → stash pop); never --autostash, merge or reset. Stage only: <files changed in this task>.":
 - `Commit only` → "… Do NOT push."
 - `Commit + push <base>` → "ALLOW_PUSH=true … Then `git fetch -q origin` and `git log origin/<base>..<base> --oneline`; if any commit is not this task's, return the list instead of pushing. Otherwise plain push `<base>`."
 - `Commit + push + promote staging` → the push above, then the promotion of `/dev-redmine` Step 7 (Skill git-branch-promotion: cherry-pick onto a temporary worktree of `origin/staging`, conflicts per the Promote conflict rule of `/dev-redmine` Step 7 (a lockfile-only conflict is regenerated, anything else aborts), test-runner on the worktree, push staging only on `PASS`, then remove and prune the worktree in that same push agent). A conflict the rule cannot resolve means staging and develop diverged — show the files and stop; never resolve it by branching.
@@ -128,6 +130,6 @@ No PR option: the remotes are GitLab without `gh`. Open a PR/MR only when the us
 - Every auto-chosen Open Question answer, so the user can check the assumptions
 - Live API check, review verdict (with remaining LOW findings), test result with `Scope` and pre-existing failures, UI verify result
 - `Created data:` from ui-verifier, so the user can clean it up
-- Branch Check result (any repo kept off its base)
+- Branch Check result (repos switched to base, stash refs, container restarts, any repo kept off its base)
 - Commits per repo and branch, staging sha if promoted
 - If the change affects runtime behavior a test can't fully show (UI, HTTP API, CLI output), suggest `/verify` to run the app and confirm it
