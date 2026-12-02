@@ -146,7 +146,7 @@
     }
   },
   "language": "vietnam",
-  "autoCompactWindow": 180000,
+  "autoCompactWindow": "auto",
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
@@ -180,5 +180,37 @@
       "**Org-specific CLIs**: None configured"
     ]
   },
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 300000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 300000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 300000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 200000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 300000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 300000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 300000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 300000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 100000
+    }
+  }
 }
