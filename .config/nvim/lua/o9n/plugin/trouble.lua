@@ -31,6 +31,19 @@ return {
       },
     },
   },
+  config = function(_, opts)
+    require("trouble").setup(opts)
+    -- auto preview is debounced 100ms after CursorMoved; a jump that closes the list inside that window
+    -- would let the pending preview reopen as an orphan float, so skip it once the list is gone
+    local Preview = require("trouble.view.preview")
+    local open = Preview.open
+    Preview.open = function(view, item, o)
+      if not (view and view.win and view.win:valid()) then
+        return
+      end
+      return open(view, item, o)
+    end
+  end,
   keys = {
     { "<leader>xx", "<cmd>Trouble diagnostics toggle<CR>", desc = "Workspace diagnostics (Trouble)" },
     { "<leader>xw", "<cmd>Trouble diagnostics toggle<CR>", desc = "Workspace diagnostics (Trouble)" },
