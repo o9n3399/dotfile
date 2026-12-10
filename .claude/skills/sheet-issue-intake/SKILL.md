@@ -34,6 +34,8 @@ Open · In Progress · Fixed · Retest · Done. Never write another value. Only 
 - Change only columns O, P and Q of the finding's row. Never touch the estimate columns (K–N), formulas, merges or the filter (the filter now spans A4:Q26).
 - Append to column P, keep the existing note: `<old note>\n<YYYY-MM-DD> <status text>: <repo> <sha>, ...`.
 - Column Q: keep the existing text and append on resolve `\n<YYYY-MM-DD> Đã sửa: <what changed: endpoints/functions/files, services, behavior change, who must re-test or re-seed>`. Take it from the plan and the actual diff, not from the report text; if the real scope differs from the original Q text, say so (`Khác dự kiến: ...`).
+- Write with `valueInputOption=USER_ENTERED` whenever a value is or may be a formula (inserted rows, a TỔNG row, cells starting with `=`); `RAW` stores formulas as text. Plain note text in O, P, Q may stay `RAW`.
+- A finding whose repo is not cloned under the project root (e.g. `sale-service` on the bchh server) is skipped: list it as `skipped: repo not on this machine`, leave its row untouched, never ask.
 - Re-read the written cells and report their values.
 - Several people may edit the sheet: read the row right before writing and stop if its status is no longer what was read at the start of the issue.
 

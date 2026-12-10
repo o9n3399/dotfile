@@ -18,6 +18,7 @@
 - Before saying a code change is done, run the project's typecheck and the tests covering it, and show the result; if you couldn't run them, say so
 - Bugs: reproduce first (failing test or exact repro), fix the root cause, not the symptom
 - When I correct a mistake you could repeat, propose a one-line rule for this file
+- Outside a /dev* run, when I pick an option that changes code ("làm theo phương án này"), run it through /dev (plan → coder → review), never edit the code yourself
 - When asked to hide or remove something, change only what was named; if the scope is unclear, ask with AskUserQuestion
 - Skill files: load skills with the Skill tool; to Read one, global skills live in `~/.claude/skills/<name>/`, project skills in `<repo>/.claude/skills/<name>/` — never Glob for `SKILL.md` from `~`
 - A typed "Other" answer in AskUserQuestion is still an answer — keep asking the remaining questions as popups

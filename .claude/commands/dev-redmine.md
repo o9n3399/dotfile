@@ -1,6 +1,6 @@
 ---
-description: "Redmine issues: plan → fix → test → commit develop · --push: push + staging + resolve · --to demo,uat: also pick to these branches · --no-resolve: skip resolve · --ask: ask approval/push · --lite: sonnet · --no-auto: ask open questions"
-argument-hint: <issue id or URL> [<id> ...] [--ask] [--push] [--to <branch,...>] [--base <branch>] [--lite] [--no-resolve] [--no-auto]
+description: "Redmine issues: plan → fix → test → commit develop · --push: push + staging + resolve · --to demo,uat: also pick to these branches · --no-resolve: skip resolve · --ask: ask approval/push · --lite: sonnet · --no-auto: ask open questions · --notion: track the deploy on the Notion Deploy Tracking DB"
+argument-hint: <issue id or URL> [<id> ...] [--ask] [--push] [--to <branch,...>] [--base <branch>] [--lite] [--no-resolve] [--no-auto] [--notion]
 allowed-tools:
   - Agent
   - SendMessage
@@ -35,6 +35,7 @@ Flags follow skill `dev-pipeline-stops`; never stop or ask outside its stop poin
 - **`--lite`**: pass `model: sonnet` on every planner and reviewer Agent call.
 - **`--no-resolve`**: stop after the push, skip Step 8.
 - **`--no-auto`**: asks the planner's Open Questions instead of auto-picking the recommended answer; passing `--auto` changes nothing.
+- **`--notion`**: run Step 9 (track the deploy on Notion). Off by default; only from the user's own message.
 
 ## Cost Rules
 
@@ -42,7 +43,9 @@ Same as `/dev-fix`: one coder per phase for a phased plan, otherwise reuse the i
 
 ## Per-issue workflow
 
-**Batch pipelining**: at batch start run Step 1 for every issue (one reader per issue, all in one message), then start the Step 2 planner of every issue at once in parallel (each brief scoped to its own plan file). Steps 3–8 run per issue in order: issue 2's coder starts only after issue 1's last git step (Step 6, or Step 7 when pushing) reports. Issue 1's review and tests may run while later plans are still being written. Tell the user which steps run in parallel before dispatching. An issue that stops (blocked, cannot reproduce, tests fail, user declines) is recorded as `skipped: <reason>`, its changes are left uncommitted, and the **whole batch stops there** because the next issue would share the dirty working tree. Report the remaining issues as not started.
+**Batch pipelining**: at batch start run Step 1 for every issue (one reader per issue, all in one message), and start each issue's Step 2 planner as soon as its own reader reports, without waiting for the other readers, a Step 1 hold or any question to the user; planners run in parallel, each brief scoped to its own plan file, **at most 8 at once**: start the next issue's planner when one reports. Never send more Agent calls than free slots, never retry a call refused by the concurrent subagent limit, and post no status line per finished plan; report progress only when a issue is committed or pushed. Order the batch by repo, so issues touching the same repo run back to back. Steps 3–8 run per issue, one at a time: the next issue's coder starts only after the previous issue's last git step (Step 6, or Step 7 when pushing) reports; take the next issue in batch order whose plan is ready, never idle waiting on one slow plan while others are ready. Issue 1's review and tests may run while later plans are still being written. Tell the user which steps run in parallel before dispatching. An issue that stops (blocked, cannot reproduce, tests fail, user declines) is recorded as `skipped: <reason>`, its changes are left uncommitted, and the **whole batch stops there** because the next issue would share the dirty working tree. Report the remaining issues as not started.
+
+**Grouped promotion** (batch with `--push`): develop is pushed per issue as in Step 7, but the staging and `--to` promotion runs once per repo, not per issue: when the next issue touches another repo, or the batch ends, cherry-pick the code shas of every finished issue of that repo (oldest first) onto one worktree per target branch, run one test-runner over those worktrees, and let one git-agent push them and remove the worktrees in the same call (never a separate cleanup agent). Step 8 for those issues runs after that push. A conflict follows the Conflict stop of Step 7 and names the issue whose sha conflicted.
 
 ### Step 1: Read the issue
 
@@ -50,7 +53,7 @@ Agent(subagent_type: general-purpose, model: sonnet, prompt: "Read Redmine issue
 
 Pass every Figma link, its description and screenshot path to the planner (Step 2) and the ui-verifier (Step 5). A Figma link that was `not readable` is listed in the Step 3 summary, so the user knows the UI was planned from text alone.
 
-**Fail-closed guardrail**: issue not found, `Closed`, or already `Resolved` → skip it and stop the batch for the user to decide. Never put the API key in a prompt that gets echoed into a plan file.
+**Fail-closed guardrail**: issue not found or `Closed` → skip it. Already `Resolved` → hold only that issue: start its planner anyway, briefed to first check with `git branch -r --contains` whether the fix named in the journals is on develop, staging and every `--to` branch, and ask the user one question for it while the other issues keep planning. A held issue never stops or delays the other issues' readers and planners; it only keeps its own coder from starting until the user answers. Never put the API key in a prompt that gets echoed into a plan file.
 
 ### Step 2: Plan
 
@@ -85,7 +88,7 @@ Per issue, only when the plan changes behavior, a rule, an endpoint, config, the
 
 ### Step 6: Commit on develop
 
-Agent(subagent_type: git-agent, prompt: "Sync only through your Step 2 (stash → pull → stash pop); never --autostash, merge or reset. Commit only these files: <exact file list from the coder plus the files from Docs Update>. Branch: `<base branch>` from the Branch Check (`develop` in backend repos, `staging` in the web repo, unless `--base`); run `git branch --show-current` in each repo first and stop if it differs. Message: `<type>(<module>) #<id>: <English summary of the issue>`, type `bugfix` for a Bug else `feat` or `chore`. Do not push. Report the commit sha and branch per repo.").
+Agent(subagent_type: git-agent, prompt: "Sync only through your Step 2 (stash → pull → stash pop); never --autostash, merge or reset. Commit only these files: <exact file list from the coder plus the files from Docs Update>. Branch: `<base branch>` from the Branch Check (`develop` in backend repos, `staging` in the web repo, unless `--base`); run `git branch --show-current` in each repo first and stop if it differs. Message: `<type>(<module>) #<id>: <English summary of the issue>`, type `bugfix` for a Bug else `feat` or `chore`. Doc files (`*.md`: `README.md`, `CLAUDE.md`, `docs/**`) go in a second commit after it, `docs(<module>) #<id>: <summary>`. Do not push. Report the code sha, the docs sha (or none) and the branch per repo."). Step 7 promotes only the code sha; the docs commit stays on develop.
 
 **Fail-closed guardrail**: the report shows files outside the list, or a branch other than expected → stop the batch.
 
@@ -99,9 +102,11 @@ On a push answer, Agent(subagent_type: git-agent, model: sonnet, prompt: "ALLOW_
 
 Web: Agent(subagent_type: git-agent, prompt: "ALLOW_PUSH=true Sync only through your Step 2 (stash → pull → stash pop); never --autostash, merge or reset. Run `git fetch -q origin` and `git log origin/staging..staging --oneline`; if a commit is outside this issue, return the list instead of pushing. Push `staging` (plain push).").
 
-Branches in `--to` other than `staging` are promoted together, in three agent calls in total, not three per branch or per repo: (1) the git-agent that pushes staging also, for each branch in the given order, runs `git fetch -q origin`, `git cherry origin/<branch> <sha>` (`-` means already applied, skip), and cherry-picks onto its own temporary worktree of `origin/<branch>`, applying the Promote conflict rule; (2) one test-runner covers every worktree (`Repos:` lists them all); (3) one git-agent pushes each `PASS` worktree (plain push), then removes and prunes every worktree with `git -C <live repo>`. A failed test or a conflict the rule cannot resolve leaves that branch unpushed and stops the batch after this step. A branch outside `staging|demo|uat` stops the run before any push. The web repo runs the same promotion after its `staging` push, picking its pushed `staging` sha. A repo with no `origin/<branch>` (`git ls-remote --exit-code --heads origin <branch>` fails) skips that branch and the summary says so.
+Branches in `--to` other than `staging` are promoted together, in three agent calls in total, not three per branch or per repo: (1) the git-agent that pushes staging also, for each branch in the given order, runs `git fetch -q origin`, `git cherry origin/<branch> <sha>` (`-` means already applied, skip), and cherry-picks onto its own temporary worktree of `origin/<branch>`, applying the Promote conflict rule; (2) one test-runner covers every worktree (`Repos:` lists them all); (3) one git-agent pushes each `PASS` worktree (plain push), then removes and prunes every worktree with `git -C <live repo>`. A failed test or a conflict the rule cannot resolve leaves that branch unpushed; a failed test stops the batch after this step, a conflict goes to the Conflict stop below. A branch outside `staging|demo|uat` stops the run before any push. The web repo runs the same promotion after its `staging` push, picking its pushed `staging` sha. A repo with no `origin/<branch>` (`git ls-remote --exit-code --heads origin <branch>` fails) skips that branch and the summary says so.
 
-**Promote conflict rule** (paste it into every cherry-pick brief): if `git diff --name-only --diff-filter=U` lists only `package-lock.json` files, keep the target branch's lock with `git checkout --ours -- <lock>`, run `npm install --package-lock-only --ignore-scripts` in that lock's directory of the worktree (inside the service container if the project's `CLAUDE.md` says so), `git add <lock>`, then `git -c core.editor=true cherry-pick --continue`; the test-runner step then gates the push as usual. Any other conflicted file (including `package.json`) → undo the pick and report the files: `git cherry-pick --abort`, or `git reset --hard` in the worktree when the pick used `--no-commit` (`--abort` fails with exit 128 there). Never resolve source-file conflicts by hand.
+**Promote conflict rule** (paste it into every cherry-pick brief): read `git diff --name-only --diff-filter=U`. Doc files (`*.md`: `README.md`, `CLAUDE.md`, `docs/**`) keep the target branch's version: `git checkout --ours -- <file>` when `git cat-file -e HEAD:<file>` succeeds, else `git rm -q -- <file>`. `package-lock.json` files: when the target has the lock, keep it with `git checkout --ours -- <lock>`, run `npm install --package-lock-only --ignore-scripts` in that lock's directory of the worktree (inside the service container if the project's `CLAUDE.md` says so) and `git add <lock>`; when the target deleted it, `git rm -q -- <lock>`. When every conflicted file is one of these, `git add` the kept docs and run `git -c core.editor=true cherry-pick --continue`; report `docs kept from target: <files>` and `lockfile regenerated` when they applied; the test-runner step then gates the push as usual. Any other conflicted file (including `package.json`) → undo the pick and report the files: `git cherry-pick --abort`, or `git reset --hard` in the worktree when the pick used `--no-commit` (`--abort` fails with exit 128 there). Never resolve source-file conflicts by hand.
+
+**Conflict stop** (staging or a `--to` branch): the cherry-pick agent reports the conflicted files and the develop commits the target lacks on them, `git -C <repo> log --oneline --cherry-pick --right-only origin/<branch>...<sha>~1 -- <conflicted files>`. Before the next issue, AskUserQuestion naming the repo, branch and those commits: `Pick the chain` (cherry-pick them oldest first, then <sha>, in the same worktree; same test gate and push), `I merge it myself, go on` (Steps 8 and 9 run for the branches already pushed), `Push develop only`, `Stop`. When the user later says the manual merge is done, add a Redmine note with the target branch shas and, under `--notion`, add those branches to the Notion row's Environment.
 
 `Push only` and `--no-resolve` skip Step 8. `Stop here` records the issue as `committed, not pushed` and continues with the next issue.
 
@@ -111,9 +116,15 @@ Only after Step 7 pushed develop, staging and every `--to` branch. Agent(subagen
 
 A failed PUT (422 etc.) → one retry with the missing fields, then report the error and continue; the code is already pushed.
 
+### Step 9: Track on Notion (only with `--notion`)
+
+Per issue, after Step 8 (or after Step 7 when Step 8 is skipped), only when Step 7 pushed at least one branch; `committed, not pushed` and skipped issues get no row. Agent(subagent_type: general-purpose, model: sonnet, prompt: "Upsert Redmine #<id> into the Notion database `1498eabe-33c9-4214-8745-e86f1457b475` (Deploy Tracking — Issue × Environment × Service). Use the `mcp__notion__*` tools; if they return 401 or cannot see the database, call the REST API with curl through `zsh -ic` and `Authorization: Bearer $NOTION_TOKEN`, `Notion-Version: 2022-06-28` — never print or echo the token. Find the row whose `Redmine Link` contains `/issues/<id>`; update it if found, else create one. Fields: `Issue` (title) = <Redmine subject>; `Redmine Link` = <issue URL without query string>; `Project` (select) = <project: one of avenue|smc|smc4|tst|fujix|saint, from the repo path or project CLAUDE.md; leave empty and say so if none fits>; `Services` (multi_select) = union of the existing values and <service dir names from the plan, web repo as `web`>; `Environment` (multi_select) = union of the existing values and the branches pushed in this run mapped develop→dev, staging→stg, demo→demo, uat→uat; `Deploy Date` = today; `Status` = `Deployed` when every intended branch pushed, else `Failed`; `Notes` = commit shas per repo and branch, appended to the existing text on update. Leave `Deployed By` and `Deploy ID` untouched. Report created/updated, the page URL and the final Environment and Services.").
+
+A Notion failure is reported in the summary and never stops the batch; the code is already pushed.
+
 ## Output Summary
 
-A table, one row per issue: `#id | repo(s) | develop sha | staging sha | tests | review | Redmine status`, then:
+A table, one row per issue: `#id | repo(s) | develop sha | staging sha | tests | review | Redmine status` (plus `| Notion` under `--notion`), then:
 
 - Skipped or not-started issues with the reason
 - Assumptions the user approved or the default `--yes` auto-accepted, plan paths

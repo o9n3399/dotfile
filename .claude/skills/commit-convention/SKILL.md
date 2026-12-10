@@ -20,6 +20,8 @@ Turn working-tree changes into small, well-described commits on a feature branch
    - `scope`: required — the module/feature touched (e.g. `user`, `auth`, `order`)
    - `subject`: English, imperative, lowercase, no trailing period, ≤ 72 chars
    - Body (optional): the WHY, wrapped at 72 chars
+   - Doc files (`*.md`: `README.md`, `CLAUDE.md`, `docs/**`) go in their own `docs(scope)` commit after the code commit, so promotion to staging/demo/uat cherry-picks only the code commit
+   - Redmine issue: when the brief, the plan or the user names a Redmine id, the subject is `type(scope) #<id>: subject` so the commit traces back to the issue
 5. Pass the message via heredoc to preserve formatting.
 
 ## Expected Output
