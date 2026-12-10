@@ -1,0 +1,21 @@
+gui:
+  nerdFontsVersion: "3"
+  showRandomTip: false
+  showCommandLog: false
+git:
+  mainBranches:
+    - master
+    - main
+    - develop
+    - staging
+  # press | to cycle between delta and the plain git diff
+  diffRenderers:
+    - type: stdinFilter
+      name: delta
+      colorArg: always
+      command: delta --dark --paging=never --line-numbers
+    - type: rawGit
+      name: git
+os:
+  # inside nvim (<leader>lg) `e` opens the file in that nvim; outside it falls back to a new nvim
+  editPreset: nvim-remote
