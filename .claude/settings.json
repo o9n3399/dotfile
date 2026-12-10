@@ -44,6 +44,11 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/script/guard-git-safety.py",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/guard-commit-msg.py",
+            "timeout": 10
           }
         ]
       },
@@ -99,6 +104,11 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/script/stop-typecheck.py",
             "timeout": 180
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/stop-console-log.py",
+            "timeout": 30
           }
         ]
       }
@@ -110,6 +120,11 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/script/stop-typecheck.py",
             "timeout": 180
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/stop-console-log.py",
+            "timeout": 30
           }
         ]
       }
