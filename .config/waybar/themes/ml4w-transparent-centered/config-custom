@@ -1,0 +1,10 @@
+{
+    // Custom: theme config plus overrides (keys here win over included ones)
+    "include": ["~/.config/waybar/themes/ml4w-transparent-centered/config"],
+    "clock": {
+        "format": "{:%H:%M  %a %d/%m}",
+        "on-click": "qs ipc call calendar toggle",
+        "timezone": "",
+        "tooltip": false
+    }
+}

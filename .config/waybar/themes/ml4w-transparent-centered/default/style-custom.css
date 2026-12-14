@@ -1,0 +1,6 @@
+@import 'style.css';
+
+/* Custom: smaller gap below the bar so grouped windows sit closer */
+.modules-left, .modules-center, .modules-right {
+    margin-bottom: 4px;
+}
