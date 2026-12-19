@@ -23,6 +23,9 @@
 - Skill files: load skills with the Skill tool; to Read one, global skills live in `~/.claude/skills/<name>/`, project skills in `<repo>/.claude/skills/<name>/` — never Glob for `SKILL.md` from `~`
 - A typed "Other" answer in AskUserQuestion is still an answer — keep asking the remaining questions as popups
 - When a turn ends with a choice for me, ask it with AskUserQuestion (options + Recommended), never a prose question. In a `claude --channels` Discord session, send it with the discord `reply` tool instead (numbered options, Recommended first) and end the turn
+- REPL scripts have no Buffer, process or URLSearchParams: use btoa/atob, encodeURIComponent or $`node -e`
+- Never Read a directory (use ls or Glob), and never pass a grep output line (path:line:text) as a file path
+- On curl exit 7 or connection refused, probe the host:port once, then report it as down instead of retrying
 
 ## Response Style
 
