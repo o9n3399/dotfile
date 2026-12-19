@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 2 ]]; then
-  echo "Usage: chq.sh <env> \"<sql>\"" >&2
+usage() {
+  echo "Usage: chq.sh [-p <project>] <env> \"<sql>\"" >&2
   exit 2
-fi
+}
+
+project=""
+while getopts ":p:" opt; do
+  case "$opt" in
+    p) project="$OPTARG" ;;
+    *) usage ;;
+  esac
+done
+shift $((OPTIND - 1))
+
+[[ $# -eq 2 ]] || usage
 
 env_name="$1"
 sql="$2"
@@ -14,7 +25,34 @@ if [[ ! "$env_name" =~ ^[a-z0-9_-]+$ ]]; then
   exit 2
 fi
 
-cfg="$HOME/.config/clickhouse/$env_name"
+root=""
+if [[ -n "$project" ]]; then
+  if [[ ! "$project" =~ ^[a-z0-9_-]+$ ]]; then
+    echo "Invalid project name: use lowercase letters, digits, - and _" >&2
+    exit 2
+  fi
+  root="$HOME/code/$project"
+  if [[ ! -d "$root/.env" ]]; then
+    echo "No .env/ directory in $root" >&2
+    exit 2
+  fi
+else
+  home="${HOME%/}"
+  dir="$PWD"
+  while [[ "$dir" != "$home" && "$dir" != "/" ]]; do
+    if [[ -d "$dir/.env" ]]; then
+      root="$dir"
+      break
+    fi
+    dir="$(dirname "$dir")"
+  done
+  if [[ -z "$root" ]]; then
+    echo "No project .env/ directory found above $PWD: run inside a project or pass -p <project>" >&2
+    exit 2
+  fi
+fi
+
+cfg="$root/.env/$env_name/clickhouse"
 if [[ ! -f "$cfg" ]]; then
   echo "Missing $cfg. Expected keys: CH_URL, CH_USER, CH_PASSWORD, optional CH_DATABASE" >&2
   exit 2

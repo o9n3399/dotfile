@@ -10,10 +10,10 @@ Read-only log retrieval. No restart, no exec, no container changes unless the us
 
 ## Credentials
 
-- File per env: `~/.config/portainer/<env>` with `<env>` one of `demo`, `uat`, `prod`.
+- File per env: `<root>/.env/<env>/portainer` with `<env>` one of `demo`, `uat`, `prod`; find `<root>` and the file layout with `project-env-layout`.
 - Keys: `PORTAINER_URL`, `PORTAINER_ENDPOINT_ID`, `PORTAINER_USER`, `PORTAINER_PASSWORD`.
 - Read each key into a shell variable in the same command, never echo it, never retype a value as a literal:
-  `U=$(grep -E '^PORTAINER_USER=' "$f" | cut -d= -f2-)`
+  `U=$(grep -E '^PORTAINER_USER=' "$root/.env/$env/portainer" | cut -d= -f2-)`
 - Missing file: print the expected keys and ask the user to create it. Do not look for another credential source.
 - A `guard-sensitive-read` block on a credential file also covers a shell grep of it: do not route around it, ask the user.
 
