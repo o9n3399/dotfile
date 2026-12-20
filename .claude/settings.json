@@ -71,6 +71,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/agent-model-tag.py",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
