@@ -12,7 +12,9 @@ FAMILY = re.compile(r"opus|sonnet|haiku|fable", re.I)
 
 def short(value):
     match = FAMILY.search(value)
-    return match.group(0).lower() if match else value.strip()
+    if match:
+        return match.group(0).lower()
+    return re.sub(r"[^A-Za-z0-9_.-]", "", value)[:24] or "inherit"
 
 
 def frontmatter_model(path):
@@ -54,18 +56,38 @@ def agent_model(subagent_type, cwd, home):
     return next((m for m in map(frontmatter_model, paths) if m), "")
 
 
-def resolve(data):
+def model_part(data):
     tool_input = data["tool_input"]
     cwd = data.get("cwd") or os.getcwd()
     home = os.path.expanduser("~")
     explicit = tool_input.get("model")
-    model = (
-        (explicit if isinstance(explicit, str) else "").strip()
-        or agent_model(tool_input.get("subagent_type"), cwd, home)
-        or os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL", "").strip()
-        or "inherit"
-    )
-    return short(model)
+    explicit = explicit.strip() if isinstance(explicit, str) else ""
+    if explicit:
+        return short(explicit)
+    inferred = agent_model(tool_input.get("subagent_type"), cwd, home) or os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL", "").strip()
+    if not inferred:
+        return "inherit"
+    model = short(inferred)
+    return model if model == "inherit" else model + "*"
+
+
+def effort_part(tool_input):
+    effort = tool_input.get("effort")
+    return f"/{effort}" if isinstance(effort, str) and re.fullmatch(r"[a-z]+", effort) else ""
+
+
+def type_part(tool_input):
+    subagent_type = tool_input.get("subagent_type")
+    if not isinstance(subagent_type, str) or subagent_type == "general-purpose":
+        return ""
+    name = re.sub(r"[^A-Za-z0-9_.-]", "", subagent_type.split(":")[-1])[:24]
+    return f"·{name}" if name else ""
+
+
+def tag(data):
+    tool_input = data["tool_input"]
+    isolation = {"worktree": " ⎇wt", "remote": " ☁remote"}.get(tool_input.get("isolation") if isinstance(tool_input.get("isolation"), str) else "", "")
+    return model_part(data) + effort_part(tool_input) + isolation + type_part(tool_input)
 
 
 try:
@@ -78,7 +100,7 @@ try:
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "allow",
-            "updatedInput": {**tool_input, "description": f"[{resolve(data)}] {desc}"},
+            "updatedInput": {**tool_input, "description": f"[{tag(data)}] {desc}"},
         }
     })
 except Exception:

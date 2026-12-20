@@ -63,48 +63,48 @@ class AgentModelTagTest(unittest.TestCase):
 
     def test_tool_model_beats_frontmatter(self):
         self.proj_agent("coder", "---\nname: coder\nmodel: opus\n---\n")
-        self.tag("haiku", model="haiku", subagent_type="coder")
+        self.tag("haiku·coder", model="haiku", subagent_type="coder")
 
     def test_project_frontmatter(self):
         self.proj_agent("coder", "---\nname: coder\nmodel: haiku\n---\n")
-        self.tag("haiku", subagent_type="coder")
+        self.tag("haiku*·coder", subagent_type="coder")
 
     def test_project_beats_user(self):
         self.proj_agent("coder", "---\nmodel: haiku\n---\n")
         self.user_agent("coder", "---\nmodel: opus\n---\n")
-        self.tag("haiku", subagent_type="coder")
+        self.tag("haiku*·coder", subagent_type="coder")
 
     def test_user_only(self):
         self.user_agent("planner", "---\nmodel: opus\n---\n")
-        self.tag("opus", subagent_type="planner")
+        self.tag("opus*·planner", subagent_type="planner")
 
     def test_quoted_model(self):
         self.user_agent("planner", '---\nmodel: "sonnet"\n---\n')
-        self.tag("sonnet", subagent_type="planner")
+        self.tag("sonnet*·planner", subagent_type="planner")
 
     def test_env_when_frontmatter_has_no_model(self):
         self.proj_agent("coder", "---\nname: coder\n---\n")
-        self.tag("haiku", subagent_type="coder", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5"})
+        self.tag("haiku*·coder", subagent_type="coder", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5"})
 
     def test_inherit_frontmatter_beats_env(self):
         self.proj_agent("coder", "---\nmodel: inherit\n---\n")
-        self.tag("inherit", subagent_type="coder", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"})
+        self.tag("inherit·coder", subagent_type="coder", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"})
 
     def test_model_after_closing_delimiter_ignored(self):
         self.proj_agent("coder", "---\nname: coder\n---\nmodel: opus\n")
-        self.tag("inherit", subagent_type="coder")
+        self.tag("inherit·coder", subagent_type="coder")
 
     def test_nothing_set(self):
-        self.tag("inherit", subagent_type="Explore")
+        self.tag("inherit·Explore", subagent_type="Explore")
 
     def test_plugin_agent(self):
         self.plugin(
             {"demo@mk": [{"scope": "user", "installPath": os.path.join(self.tmp, "plug")}]},
             {"plug/agents/rev.md": "---\nmodel: sonnet\n---\n"},
         )
-        self.tag("sonnet", subagent_type="demo:rev")
-        self.tag("inherit", subagent_type="demo:missing")
-        self.tag("inherit", subagent_type="nope:rev")
+        self.tag("sonnet*·rev", subagent_type="demo:rev")
+        self.tag("inherit·missing", subagent_type="demo:missing")
+        self.tag("inherit·rev", subagent_type="nope:rev")
 
     def test_plugin_project_path_preferred(self):
         self.plugin(
@@ -116,7 +116,7 @@ class AgentModelTagTest(unittest.TestCase):
             },
             {"a/agents/rev.md": "---\nmodel: opus\n---\n", "b/agents/rev.md": "---\nmodel: haiku\n---\n"},
         )
-        self.tag("haiku", subagent_type="demo:rev")
+        self.tag("haiku*·rev", subagent_type="demo:rev")
 
     def test_output_shape(self):
         tool_input = {
@@ -132,7 +132,7 @@ class AgentModelTagTest(unittest.TestCase):
         hso = json.loads(out)["hookSpecificOutput"]
         self.assertEqual(hso["hookEventName"], "PreToolUse")
         self.assertEqual(hso["permissionDecision"], "allow")
-        self.assertEqual(hso["updatedInput"], {**tool_input, "description": "[opus] Find auth"})
+        self.assertEqual(hso["updatedInput"], {**tool_input, "description": "[opus·coder] Find auth"})
 
     def test_unchanged_cases(self):
         base = {"prompt": "p"}
@@ -148,28 +148,57 @@ class AgentModelTagTest(unittest.TestCase):
         self.unchanged({}, raw="not json")
         self.unchanged({}, raw="")
 
+    def test_effort_and_isolation(self):
+        self.tag("opus/high ⎇wt·coder", model="opus", effort="high", isolation="worktree", subagent_type="coder")
+        self.tag("opus ☁remote", model="opus", isolation="remote")
+        self.tag("opus", model="opus", effort="High!", isolation="other")
+        self.tag("opus", model="opus", effort="")
+
+    def test_general_purpose_has_no_type(self):
+        self.tag("sonnet", model="sonnet", subagent_type="general-purpose")
+
+    def test_env_source_without_type(self):
+        self.tag("haiku*", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"})
+
+    def test_type_truncated_and_sanitized(self):
+        self.tag("inherit·" + "a" * 24, subagent_type="a" * 40)
+        self.tag("inherit·test-runner", subagent_type="plug:test-runner")
+
+    def test_description_decodes_glyphs(self):
+        code, out = self.run_hook({"description": "d", "prompt": "p", "model": "opus", "isolation": "worktree"})
+        self.assertIn("⎇wt", json.loads(out)["hookSpecificOutput"]["updatedInput"]["description"])
+
+    def test_model_value_sanitized(self):
+        self.tag("xyz", model="x] [y\nz")
+        self.tag("inherit", model="]] [[")
+        self.tag("b" * 24, model="b" * 40)
+        self.tag("xyz*", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "x] [y\nz"})
+
+    def test_unhashable_isolation_still_tagged(self):
+        self.tag("opus", model="opus", isolation=["worktree"])
+
     def test_idempotent(self):
         _, out = self.run_hook({"description": "Find auth", "prompt": "p", "model": "opus"})
         self.unchanged(json.loads(out)["hookSpecificOutput"]["updatedInput"])
 
     def test_traversal_ignored(self):
         self.write(os.path.join(self.proj, "evil.md"), "---\nmodel: opus\n---\n")
-        self.tag("inherit", subagent_type="../../evil")
+        self.tag("inherit·....evil", subagent_type="../../evil")
 
     def test_non_utf8_agent_file_falls_back(self):
         path = os.path.join(self.proj, ".claude", "agents", "coder.md")
         os.makedirs(os.path.dirname(path))
         with open(path, "wb") as f:
             f.write(b"---\nmodel: opus\n\xff\xfe\n---\n")
-        self.tag("haiku", subagent_type="coder", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"})
+        self.tag("haiku*·coder", subagent_type="coder", env_extra={"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"})
 
     def test_trailing_newline_type_rejected(self):
         self.proj_agent("coder\n", "---\nmodel: opus\n---\n")
-        self.tag("inherit", subagent_type="coder\n")
+        self.tag("inherit·coder", subagent_type="coder\n")
 
     def test_malformed_plugin_registry(self):
         self.write(os.path.join(self.home, ".claude", "plugins", "installed_plugins.json"), "not json")
-        self.tag("inherit", subagent_type="demo:rev")
+        self.tag("inherit·rev", subagent_type="demo:rev")
 
 
 if __name__ == "__main__":
