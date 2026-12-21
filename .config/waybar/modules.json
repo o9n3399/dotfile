@@ -13,11 +13,12 @@
     "on-click": "activate",
     "active-only": false,
     "all-outputs": true,
-    "format": "{}",
+    "show-special": true,
+    "format": "{icon}",
     "format-icons": {
-      "urgent": "",
-      "active": "",
-      "default": ""
+      "special": "\uf005",
+      "special:special": "\uf005",
+      "special:scratchpad": "\uf005"
     },
     "persistent-workspaces": {
       "*": 5

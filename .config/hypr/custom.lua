@@ -65,3 +65,10 @@ hl.config({
 -- Workspace switch animation
 hl.animation({ leaf = "workspaces", enabled = true, speed = 7, bezier = "menu_decel", style = "slidefade 20%" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "menu_decel", style = "slidefadevert 20%" })
+
+-- Special workspace: distinct border so it is not mistaken for a normal workspace
+hl.window_rule({
+	name = "special-border",
+	match = { workspace = "s[true]" },
+	border_color = "rgba(ff6b35ff)",
+})

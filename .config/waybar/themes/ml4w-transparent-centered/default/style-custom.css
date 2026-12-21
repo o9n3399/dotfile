@@ -4,3 +4,9 @@
 .modules-left, .modules-center, .modules-right {
     margin-bottom: 4px;
 }
+
+/* Custom: special workspace button stands out from normal ones */
+#workspaces button.special {
+    color: #ff6b35;
+    border-bottom: 2px solid #ff6b35;
+}
