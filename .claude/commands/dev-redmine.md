@@ -40,6 +40,7 @@ Flags follow skill `dev-pipeline-stops`; never stop or ask outside its stop poin
 ## Cost Rules
 
 Same as `/dev-fix`: one coder per phase for a phased plan, otherwise reuse the issue's first coder via SendMessage, at most two "Continue <plan-path>" nudges, full suite only on the first run and the Final Gate, scoped re-runs after fixes.
+- **Coder banner**: right before every coder Agent call or SendMessage, print one line per repo: `Coder → <repo> (<branch>) · <Phase N, Step k–m, or fix: <what>> · files: <the plan's files for that scope>`. When the coder reports, print `Coder done → <repo>: <files changed>` per repo, then what runs next (`next: Phase N+1 → <repo>`, `next: review`). Never only say the coder is running.
 
 ## Per-issue workflow
 

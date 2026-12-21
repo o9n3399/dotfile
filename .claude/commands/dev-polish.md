@@ -30,6 +30,7 @@ Use the paths from the arguments if given, otherwise the changed files (strip th
 ### Step 2: Polish
 
 Agent(subagent_type: coder, prompt: "Mode: polish. Apply syntax-optimize to these files only: <files>."). Keep its agent ID.
+- **Coder banner**: right before every coder Agent call or SendMessage, print one line per repo: `Coder → <repo> (<branch>) · <Phase N, Step k–m, or fix: <what>> · files: <the plan's files for that scope>`. When the coder reports, print `Coder done → <repo>: <files changed>` per repo, then what runs next (`next: Phase N+1 → <repo>`, `next: review`). Never only say the coder is running.
 
 ### Step 3: Verify (max 2 fix iterations)
 

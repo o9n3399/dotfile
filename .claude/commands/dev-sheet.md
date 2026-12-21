@@ -37,6 +37,7 @@ Strip every flag. Each remaining token is a Finding # (column B, not STT); drop 
 ## Cost Rules
 
 Same as `/dev-fix`: one coder per phase for a phased plan, otherwise reuse the finding's first coder via SendMessage, at most two "Continue <plan-path>" nudges. Inside a service group run the full suite on the first finding and at the group's last finding, scoped re-runs in between.
+- **Coder banner**: right before every coder Agent call or SendMessage, print one line per repo: `Coder → <repo> (<branch>) · <Phase N, Step k–m, or fix: <what>> · files: <the plan's files for that scope>`. When the coder reports, print `Coder done → <repo>: <files changed>` per repo, then what runs next (`next: Phase N+1 → <repo>`, `next: review`). Never only say the coder is running.
 
 ## Per-finding workflow
 
