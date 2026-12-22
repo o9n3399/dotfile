@@ -24,6 +24,8 @@ Usage:
                                     switch to an account, or to the next saved one
                                     with a working login when no email is given;
                                     any unique part of the email works, e.g. "viet" or "vti"
+  switch-account.sh -H, --handoff   with a switch: after switching, start a fresh claude that
+                                    reads <project root>/.dev-plan/handoff.md (see /handoff)
   switch-account.sh [email]         same as --switch
   switch-account.sh -S, --save      save the currently logged-in account
   switch-account.sh -s, --status    list saved accounts with their plan usage,
@@ -36,6 +38,8 @@ First-time setup:
 
 Notes:
   - Quit all running claude sessions before switching, then resume with: claude -c
+    (it asks which account owns the session); to skip that, run /handoff in claude
+    before quitting, then switch with --handoff
   - Only the Claude login (claudeAiOauth) is swapped; MCP OAuth tokens stay shared.
   - Never copy saved accounts to another machine: each machine needs its own /login,
     a shared refresh token gets invalidated as soon as one machine refreshes it.
@@ -184,6 +188,14 @@ match_account() {
   esac
 }
 
+# Nearest dir upward from $PWD holding .dev-plan or .git, else $PWD; prints its handoff file path.
+handoff_path() {
+  local dir=$PWD
+  until [[ -e $dir/.dev-plan || -e $dir/.git || $dir == / ]]; do dir=$(dirname "$dir"); done
+  [[ -e $dir/.dev-plan || -e $dir/.git ]] || dir=$PWD
+  echo "$dir/.dev-plan/handoff.md"
+}
+
 print_usage() {
   local oauth=$1 now token body
   now=$(date +%s)
@@ -236,7 +248,7 @@ status() {
 }
 
 switch_to() {
-  local query=${1:-} target="" marker cur n start i candidate
+  local query=${1:-} target="" marker cur n start i candidate file
   marker=$(current)
   resolve_active
   cur=$active_name
@@ -271,6 +283,11 @@ switch_to() {
     esac
   fi
 
+  if (( handoff )); then
+    file=$(handoff_path)
+    [[ ! -f $file ]] || command -v claude > /dev/null || die "claude not found in PATH, nothing was switched"
+  fi
+
   # Persist the current account first: its refresh token may have rotated since the last save.
   if active_is_valid; then
     save
@@ -280,8 +297,26 @@ switch_to() {
   fi
   load "$target"
   echo "Switched: $cur -> $target"
-  echo "Restart claude, then run: claude -c"
+  if (( handoff )); then
+    if [[ -f $file ]]; then
+      echo "Starting claude with handoff $file"
+      exec claude "Read $file and continue from its next step."
+    fi
+    echo "No handoff file found at $file (run /handoff in claude first, from the project root)."
+  fi
+  echo "Restart claude: 'claude -c' asks which account owns the session."
+  echo "To skip that, run /handoff before quitting, then: switch-account.sh --switch --handoff"
 }
+
+handoff=0
+rest=()
+for arg in "$@"; do
+  case $arg in
+    -H|--handoff) handoff=1 ;;
+    *) rest+=("$arg") ;;
+  esac
+done
+set -- "${rest[@]+"${rest[@]}"}"
 
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
@@ -290,6 +325,9 @@ esac
 mkdir -p "$store"
 
 case "${1:-}" in
+  -S|--save|-s|--status)
+    (( ! handoff )) || die "--handoff only works when switching"
+    ;;&
   -S|--save)
     [[ -z ${2:-} ]] || die "--save takes no name, accounts are named by their email"
     save
