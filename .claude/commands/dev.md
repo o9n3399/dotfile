@@ -92,7 +92,7 @@ First run: Agent(subagent_type: test-runner, prompt: "Run stages: lint, typechec
 - `PASS` → Step 6
 - `FAIL` with only `PRE-EXISTING` failures → list them in the summary, continue to Step 6
 - `FAIL` with `NEW` failures → SendMessage to the coder: "Fix these failures for plan <plan-path>: <failures>" → repeat Step 5
-- After 3 failed iterations, or `ENV_MISSING` / `NO_TESTS_DETECTED` → show the result and AskUserQuestion: `Keep fixing`, `Accept and continue`, `Stop`
+- After 3 failed iterations, or `ENV_MISSING` / `NO_TESTS_DETECTED` / `SETUP_ERROR` / `LOCKED` → show the result and AskUserQuestion: `Keep fixing`, `Accept and continue`, `Stop`
 
 A fix in this loop changes code the reviewer already approved: re-review the fixed files once (Step 4 re-review prompt) before Step 6.
 

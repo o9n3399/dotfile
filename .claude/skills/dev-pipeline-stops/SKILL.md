@@ -17,7 +17,7 @@ A `/dev*` run goes end to end. It stops only at the points below, and every stop
 4. Branch Check: stashing or checking out a repo to its base failed. A repo off its base is switched automatically: stashed if dirty (an untracked `.dev-plan/` is never stashed), a clean scratchpad or `/tmp` worktree holding the base removed, checked out, dev container restarted.
 5. Migration, DB delete or write, a write on synced live data, a real secret in the diff.
 6. A loop ran out of iterations with CRITICAL/HIGH findings that change behavior, `NEW` test failures, or UI `FAIL`.
-7. `ENV_MISSING` / `NO_TESTS_DETECTED` from test-runner.
+7. `ENV_MISSING` / `NO_TESTS_DETECTED` / `SETUP_ERROR` / `LOCKED` from test-runner.
 8. A promotion cherry-pick conflict the Promote conflict rule cannot resolve.
 
 Not stop points — list them in the summary and go on: format- or doc-only findings left after the loop, LOW findings, `PRE-EXISTING` failures, ui-verifier `ENV_MISSING`, the next step of the flow.

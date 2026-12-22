@@ -28,4 +28,4 @@ Use the Agent tool:
 
 Show the result as returned; never end with a prose question or a "next step" suggestion.
 
-`FAIL` with `NEW` failures → AskUserQuestion: `Send to coder + re-run`, `Stop`. Send → SendMessage the coder of this conversation (else Agent(subagent_type: coder)) "Fix these failures: <failures>", then Step 1 scoped to the fixed and failing files and this step again. Only `PRE-EXISTING` failures → list them and end. `ENV_MISSING` / `NO_TESTS_DETECTED` → show what is missing and end.
+`FAIL` with `NEW` failures → AskUserQuestion: `Send to coder + re-run`, `Stop`. Send → SendMessage the coder of this conversation (else Agent(subagent_type: coder)) "Fix these failures: <failures>", then Step 1 scoped to the fixed and failing files and this step again. Only `PRE-EXISTING` failures → list them and end. `ENV_MISSING` / `NO_TESTS_DETECTED` / `SETUP_ERROR` / `LOCKED` → show what is missing and end.
