@@ -15,7 +15,7 @@ Read-only log retrieval. No restart, no exec, no container changes unless the us
 - Read each key into a shell variable in the same command, never echo it, never retype a value as a literal:
   `U=$(grep -E '^PORTAINER_USER=' "$root/.env/$env/portainer" | cut -d= -f2-)`
 - Missing file: print the expected keys and ask the user to create it. Do not look for another credential source.
-- A `guard-sensitive-read` block on a credential file also covers a shell grep of it: do not route around it, ask the user.
+- `guard-sensitive-read` asks the user before a credential file is accessed; if denied, do not route around it.
 
 ## Recipe
 

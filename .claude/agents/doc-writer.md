@@ -16,10 +16,10 @@ hooks:
         - type: command
           command: python3 ~/.claude/hooks/script/guard-write-scope.py '*.md' agent-memory-local
           timeout: 5000
-    - matcher: "Read|Bash"
+    - matcher: "Read|Grep|Bash"
       hooks:
         - type: command
-          command: python3 ~/.claude/hooks/script/guard-sensitive-read.py
+          command: python3 ~/.claude/hooks/script/guard-sensitive-read.py block
           timeout: 5000
 ---
 

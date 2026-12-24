@@ -29,16 +29,16 @@ Credentials live in the project, never in the home directory.
 
 - Read one key into a shell variable in the same command, never echo it:
   `U=$(grep -E '^PORTAINER_USER=' "$root/.env/$env/portainer" | cut -d= -f2-)`
-- Only these shell forms may name a path inside `.env/` (guard-sensitive-read blocks every other one, e.g. cat, cp, tar, ln, a bare grep):
+- Only these shell forms name a path inside `.env/` without asking; every other form (cat, cp, tar, ln, a bare grep) asks the user first:
   - `grep -E '^KEY=' <file> | cut -d= -f2-`, optionally wrapped in `VAR=$(...)`
   - `set -a; . <file>; set +a` or `. <file>`
-- The Read and Grep tools are blocked on anything under `.env/`.
+- Read, Grep, Write and Edit ask first on anything under `.env/`; an approved file stays open for the session.
 - `chq.sh` and `portainer-log-check` already do this; reuse them instead of a new loader.
 
 ## Rules
 
-- Never print a value and never use the Read tool on a credential file.
-- In Bash only the allowlisted forms above may name `.env/`; everything else (ls, chmod, mkdir, cat, cp) is blocked by `guard-sensitive-read`.
+- Never print a value, also not in replies; prefer the recipe over the Read tool on a credential file.
+- In Bash other commands naming `.env/` (ls, chmod, mkdir, cat, cp) ask; a directory, variable or glob asks every time.
 - Create new envs or tools with `env-init.sh [-p <project>] <env> [tool...]`: it makes the dirs (700) and placeholders (600) with every standard key empty, never overwrites an existing file and prints only created paths.
 - To search for references, use the escaped form `rg "\\.env/"`.
 - If a project root is a git repo, add `.env/` to its `.gitignore`.

@@ -28,7 +28,7 @@
         ]
       },
       {
-        "matcher": "Read|Grep|Bash",
+        "matcher": "Read|Grep|Bash|Write|Edit|MultiEdit",
         "hooks": [
           {
             "type": "command",
@@ -93,6 +93,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Read|Grep|Bash|Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/guard-sensitive-read.py record",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -102,6 +112,16 @@
           {
             "type": "command",
             "command": "python3 ~/.claude/hooks/script/mcp-health.py fail",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep|Bash|Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/guard-sensitive-read.py record",
             "timeout": 10
           }
         ]
@@ -135,6 +155,17 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/script/stop-console-log.py",
             "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/script/guard-sensitive-read.py end",
+            "timeout": 5
           }
         ]
       }
