@@ -1,6 +1,6 @@
 ---
-description: "Redmine issues: plan → fix → test → commit develop · --push: push + staging + resolve · --to demo,uat: also pick to these branches · --no-resolve: skip resolve · --ask: ask approval/push · --lite: sonnet · --no-auto: ask open questions · --notion: track the deploy on the Notion Deploy Tracking DB"
-argument-hint: <issue id or URL> [<id> ...] [--ask] [--push] [--to <branch,...>] [--base <branch>] [--lite] [--no-resolve] [--no-auto] [--notion]
+description: "Redmine issues: plan → fix → test → commit develop, reusing an up-to-date plan · --plan-only: read + plan, no code · --push: push + staging + resolve · --to demo,uat: also pick to these branches · --no-resolve: skip resolve · --ask: ask approval/push · --lite: sonnet · --no-auto: ask open questions · --notion: track the deploy on the Notion Deploy Tracking DB"
+argument-hint: <issue id or URL> [<id> ...] [--plan-only] [--ask] [--push] [--to <branch,...>] [--base <branch>] [--lite] [--no-resolve] [--no-auto] [--notion]
 allowed-tools:
   - Agent
   - SendMessage
@@ -28,6 +28,7 @@ Strip every flag from the arguments. Each remaining token is an issue id (a numb
 Flags follow skill `dev-pipeline-stops`; never stop or ask outside its stop points, and never end a turn with a prose question.
 
 - **Default (`--yes`)**: skip the plan approval (Step 3), still show the plan summary. Passing `--yes` changes nothing.
+- **`--plan-only`**: run Steps 1–3 for every issue, then stop: no Branch Check, coder, review, tests, docs, commit, push, Redmine or Notion change. `--ask`, `--push`, `--to`, `--no-resolve` and `--notion` have no effect with it; say so if one was passed.
 - **`--ask`**: ask the plan approval (Step 3) and the push question (Step 7).
 - **`--push`**: counts as the explicit push instruction; Step 7 pushes and resolves without asking. Without `--push` or `--ask`, Step 7 keeps the commit local.
 - **`--base <branch>`**: the branch backend repos work and commit on, instead of `develop` (see `/dev`). Wherever the steps below say `develop` for a backend repo, read `<base branch>`; with `--base staging`, Step 7 pushes `staging` and skips the staging pick. Only from the user's own message.
@@ -44,13 +45,19 @@ Same as `/dev-fix`: one coder per phase for a phased plan, otherwise reuse the i
 
 ## Per-issue workflow
 
-**Batch pipelining**: at batch start run Step 1 for every issue (one reader per issue, all in one message), and start each issue's Step 2 planner as soon as its own reader reports, without waiting for the other readers, a Step 1 hold or any question to the user; planners run in parallel, each brief scoped to its own plan file, **at most 8 at once**: start the next issue's planner when one reports. Never send more Agent calls than free slots, never retry a call refused by the concurrent subagent limit, and post no status line per finished plan; report progress only when a issue is committed or pushed. Order the batch by repo, so issues touching the same repo run back to back. Steps 3–8 run per issue, one at a time: the next issue's coder starts only after the previous issue's last git step (Step 6, or Step 7 when pushing) reports; take the next issue in batch order whose plan is ready, never idle waiting on one slow plan while others are ready. Issue 1's review and tests may run while later plans are still being written. Tell the user which steps run in parallel before dispatching. An issue that stops (blocked, cannot reproduce, tests fail, user declines) is recorded as `skipped: <reason>`, its changes are left uncommitted, and the **whole batch stops there** because the next issue would share the dirty working tree. Report the remaining issues as not started.
+**Batch pipelining**: at batch start run Step 1 for every issue (one reader per issue, all in one message), and start each issue's Step 2 planner (if its Plan check needs one) as soon as its own reader reports, without waiting for the other readers, a Step 1 hold or any question to the user; planners run in parallel, each brief scoped to its own plan file, **at most 8 at once**: start the next issue's planner when one reports. Never send more Agent calls than free slots, never retry a call refused by the concurrent subagent limit, and post no status line per finished plan; report progress only when a issue is committed or pushed. Order the batch by repo, so issues touching the same repo run back to back. Steps 3–8 run per issue, one at a time: the next issue's coder starts only after the previous issue's last git step (Step 6, or Step 7 when pushing) reports; take the next issue in batch order whose plan is ready, never idle waiting on one slow plan while others are ready. Issue 1's review and tests may run while later plans are still being written. Tell the user which steps run in parallel before dispatching. An issue that stops (blocked, cannot reproduce, tests fail, user declines) is recorded as `skipped: <reason>`, its changes are left uncommitted, and the **whole batch stops there** because the next issue would share the dirty working tree. Report the remaining issues as not started.
 
 **Grouped promotion** (batch with `--push`): develop is pushed per issue as in Step 7, but the staging and `--to` promotion runs once per repo, not per issue: when the next issue touches another repo, or the batch ends, cherry-pick the code shas of every finished issue of that repo (oldest first) onto one worktree per target branch, run one test-runner over those worktrees, and let one git-agent push them and remove the worktrees in the same call (never a separate cleanup agent). Step 8 for those issues runs after that push. A conflict follows the Conflict stop of Step 7 and names the issue whose sha conflicted.
 
 ### Step 1: Read the issue
 
-Agent(subagent_type: general-purpose, model: sonnet, prompt: "Read Redmine issue <id> with `GET /issues/<id>.json?include=journals,attachments,children,relations` (URL and API key are in the project CLAUDE.md, header `X-Redmine-API-Key` only). Download image attachments you need to look at into the scratchpad. Collect every Figma link (`figma.com/...`) in the description, journals and attachments, keep its `node-id`, and open each one with the playwright browser (`browser_navigate`, then `browser_take_screenshot` into the scratchpad); close the browser when done. Return: subject, tracker, status, author id and name, assignee, description, the latest journals that change the requirement, attachments (name + what the mock-up or screenshot shows), each Figma link with what its frame shows (layout, fields, labels, states) and its screenshot path, or `not readable: <reason>` if it needs a login, related issues, and the service(s) the text points at. Do not change the issue.").
+Agent(subagent_type: general-purpose, model: sonnet, prompt: "Read Redmine issue <id> with `GET /issues/<id>.json?include=journals,attachments,children,relations` (URL and API key are in the project CLAUDE.md, header `X-Redmine-API-Key` only). Download image attachments you need to look at into the scratchpad. Collect every Figma link (`figma.com/...`) in the description, journals and attachments, keep its `node-id`, and open each one with the playwright browser (`browser_navigate`, then `browser_take_screenshot` into the scratchpad); close the browser when done. Return: `updated_on`, subject, tracker, status, author id and name, assignee, description, the latest journals that change the requirement, attachments (name + what the mock-up or screenshot shows), each Figma link with what its frame shows (layout, fields, labels, states) and its screenshot path, or `not readable: <reason>` if it needs a login, related issues, and the service(s) the text points at. Then do the Plan check: <paste the Plan check rule below>. Do not change the issue, any plan or any code.").
+
+**Plan check** (paste it into every reader brief): look for plans of this issue in `.dev-plan/*.md` of the project root and of every repo the issue touches: a file named `<id>-*.md`, or one whose title, Summary or `Redmine:` line says it is for `#<id>`. A plan that only mentions the issue as related does not count. Read every match whole and compare it with the issue: description, acceptance criteria, children, attachments, Figma frames and each journal that changes the requirement. When the plan's `Redmine:` line holds an `updated_on`, only what the journals added after it needs comparing; status, assignee, time or commit-note changes are not requirement changes. Start the report with the line `Plan: <none | stale | complete> <path(s)>`, then `Steps: <checked>/<total>` per plan:
+- `none`: no plan for this issue
+- `stale`: list each requirement the plan lacks or contradicts, quoting the issue. Also stale: no Steps, a `Not yet explored` section, an unanswered blocking Open Question, (Bug) no Reproduction or Root Cause, or a file it changes no longer exists in the repo (unless marked `(new)`). When unsure whether a requirement is covered, report `stale` and name it
+- `complete`: every requirement maps to a step or an explicit non-goal; several plans count together when they cover the issue between them
+- For `stale` and `complete` also report, per repo, `git log --all --oneline --grep '#<id>'` with the branches holding each sha (`git branch -a --contains`), and any uncommitted file the plan lists
 
 Pass every Figma link, its description and screenshot path to the planner (Step 2) and the ui-verifier (Step 5). A Figma link that was `not readable` is listed in the Step 3 summary, so the user knows the UI was planned from text alone.
 
@@ -58,15 +65,30 @@ Pass every Figma link, its description and screenshot path to the planner (Step 
 
 ### Step 2: Plan
 
-Agent(subagent_type: planner, prompt: "<Mode: bug-fix. if the tracker is Bug> Plan a fix for Redmine #<id>: <digest from Step 1>. Name the repo(s) and service(s) touched."). Capture the plan path.
+Route on the reader's `Plan:` line and tell the user the result in one line per issue (`#<id>: new plan`, `#<id>: updating <path>, missing: <items>`, `#<id>: plan complete, skipping the planner`):
 
-**Fail-closed guardrail**: no plan path, or (Bug) no Reproduction or Root Cause → skip as in the workflow rule above.
+- `none` → Agent(subagent_type: planner, prompt: "<Mode: bug-fix. if the tracker is Bug> Plan a fix for Redmine #<id>: <digest from Step 1>. Save it as `.dev-plan/<id>-<slug>.md` with the line `Redmine: #<id>, updated_on <updated_on>` right under the title. Name the repo(s) and service(s) touched."). Capture the plan path.
+- `stale` → Agent(subagent_type: planner, prompt: "<Mode: bug-fix. if the tracker is Bug> Update the existing plan <path> in place for Redmine #<id>; do not write a second plan. Missing or changed: <items from the Plan check>. Issue: <digest from Step 1>. Keep checked steps as they are; add new unchecked steps for new work, also when it changes something a checked step built. Set the line under the title to `Redmine: #<id>, updated_on <updated_on>`."). Capture the plan path.
+- `complete` → no planner; the existing path is the plan path (several paths: run Steps 3–5 over them in phase or file-name order).
+
+A `Resolved` issue held in Step 1 keeps its planner brief from there, whatever the `Plan:` line says.
+
+**Fail-closed guardrail**: no `Plan:` or `Steps:` line in the reader's report → ask that reader once via SendMessage for the Plan check, never assume `none`. No plan path, or (Bug) no Reproduction or Root Cause → skip as in the workflow rule above.
 
 **Open Questions**: if the planner reports blocking questions, pick the planner's recommended candidate (else the first) for each and re-run the planner with `Answers (auto-chosen; record each under ## Assumptions in the plan): <answers>` appended to the same prompt; list every auto-chosen answer in the summary. Under `--no-auto`, ask them with AskUserQuestion instead (one question each, with the planner's candidate answers as options) and re-run the planner with `Answers: <answers>`. Never approve a plan with blocking questions. A typed answer (the free-text "Other" option) is still a popup answer: record it as the user's decision and ask every remaining question with AskUserQuestion too — never switch to plain chat text unless the user dismisses the popup or asks to discuss.
 
 ### Step 3: Approve
 
 Read the plan, show Summary / Root Cause / Steps / Risks and the repos it touches. Unless `--ask`, go straight on; under `--ask`, AskUserQuestion: `Approve`, `Revise`, `Skip this issue`, `Stop the batch`.
+
+Under `--plan-only`, the issue ends here: record it as `planned: <path>`, never ask and never start Step 4. A `Resolved` issue is planned without the Step 1 question; the summary names it.
+
+Where a plan with checked steps resumes:
+
+- Unchecked steps left → Step 4; when some are already checked the coder prompt becomes "Continue <plan-path> from the first unchecked step." If the issue already has code commits on `<base branch>`, add "Commits <shas> exist: first tick the steps they already cover."
+- Every step checked, with uncommitted files of the plan → Step 5
+- Every step checked and the code committed on `<base branch>` → Step 7 with those shas; without a push answer record it as `already implemented: <shas>`
+- Every step checked but no code commit on `<base branch>` and no changed file → the ticks are wrong: Step 4 with "Verify each step of <plan-path> against the code and implement what is missing."
 
 ### Step 4: Implement
 
@@ -125,8 +147,11 @@ A Notion failure is reported in the summary and never stops the batch; the code 
 
 ## Output Summary
 
-A table, one row per issue: `#id | repo(s) | develop sha | staging sha | tests | review | Redmine status` (plus `| Notion` under `--notion`), then:
+Under `--plan-only`, a table `#id | repo(s) | plan | new / updated / reused | steps | open questions or assumptions` instead, and nothing about commits or tests.
 
+Otherwise a table, one row per issue: `#id | repo(s) | develop sha | staging sha | tests | review | Redmine status` (plus `| Notion` under `--notion`), then:
+
+- Per issue: plan path and whether it was new, updated (what was missing) or reused
 - Skipped or not-started issues with the reason
 - Assumptions the user approved or the default `--yes` auto-accepted, plan paths
 - Pre-existing test failures
