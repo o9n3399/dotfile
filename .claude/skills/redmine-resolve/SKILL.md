@@ -1,6 +1,6 @@
 ---
 name: redmine-resolve
-description: Use when finishing a Redmine issue fix and handing it back: resolve, feedback, reassign to author, fill root cause and action fields.
+description: "Use when finishing a Redmine issue fix and handing it back: resolve, feedback, reassign to author, fill root cause and action fields."
 ---
 
 # Hand a Redmine issue back (resolve / feedback)
