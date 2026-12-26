@@ -8,20 +8,8 @@ init.lua → o9n.core (option → keymap → autocmd) → o9n.lazy (imports plug
 ```
 `mapleader` is `\` and is set in `core/option.lua` before lazy.nvim loads.
 
-## Layout
-- `lua/o9n/core/` — options, global keymaps, autocmds
-- `lua/o9n/plugin/` — one lazy.nvim spec per file (`return { "author/repo", opts = {...} }`); prefer `opts`/`keys` over a `config` function, and keep helpers `local`
-- `lua/o9n/plugin/lsp/` — nvim-lspconfig (diagnostics + `LspAttach` keymaps), mason + mason-lspconfig (`automatic_enable`), lazydev
-- `after/lsp/<server>.lua` — per-server overrides returning a `vim.lsp.Config` (native `vim.lsp.config` merges them)
-- `lua/o9n/snippet/` — LuaSnip snippets, loaded from the LuaSnip spec in `plugin/blink-cmp.lua`
-- `after/queries/` — custom treesitter queries
-
-## Core Plugins
-- **snacks.nvim** — picker, explorer, input, notifier, indent, lazygit, terminal, zoom, words
-- **blink.cmp** — completion (sources: lazydev, lsp, LuaSnip, path, buffer)
-- **conform.nvim** — format on save (`:FormatToggle`, `:FormatToggle!` for buffer); prettierd → prettier, stylua, isort+black, rustfmt
-- **nvim-lint** — eslint_d, pylint
-- Commenting is native `gc` with nvim-ts-context-commentstring
+## Convention
+Plugin specs: prefer `opts`/`keys` over a `config` function, and keep helpers `local`.
 
 ## Key Mappings
 | Key | Action |
