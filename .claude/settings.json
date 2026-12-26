@@ -191,7 +191,7 @@
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
     "autoharness@autoharness": true,
-    "postman@claude-plugins-official": true
+    "postman@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "autoharness": {
